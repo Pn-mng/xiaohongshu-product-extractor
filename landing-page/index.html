@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>小红书商品提取器 — 一键提取笔记商品，直达淘宝搜索</title>
+<meta name="description" content="免费 Chrome 插件，一键提取小红书笔记中的商品及店铺，支持淘宝搜索同款、购物车管理。">
+<style>
+/* ====== Reset & Base ====== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  color:#1d1d1f;background:#fff;line-height:1.5;overflow-x:hidden
+}
+a{color:inherit;text-decoration:none}
+img{display:block;max-width:100%}
+
+/* ====== Nav ====== */
+.nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  padding:0 24px;height:52px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(255,255,255,.72);
+  backdrop-filter:saturate(180%) blur(20px);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid rgba(0,0,0,.08);
+}
+.nav-logo{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600;color:#1d1d1f}
+.nav-logo-icon{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#ff2442,#ff6b6b);display:flex;align-items:center;justify-content:center;color:#fff;font-size:14px}
+.nav-download{
+  padding:7px 18px;border-radius:20px;background:#ff2442;color:#fff;
+  font-size:13px;font-weight:500;border:none;cursor:pointer;
+  transition:background .2s,transform .15s
+}
+.nav-download:hover{background:#d91a35;transform:scale(1.03)}
+
+/* ====== Sections ====== */
+.section{padding:120px 24px;max-width:1080px;margin:0 auto}
+.section-label{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#ff2442;margin-bottom:16px}
+.section-title{font-size:48px;font-weight:600;line-height:1.15;letter-spacing:-.015em;margin-bottom:24px}
+.section-desc{font-size:19px;color:#86868b;line-height:1.6;max-width:600px}
+
+/* ====== Hero ====== */
+.hero{
+  min-height:100vh;display:flex;align-items:center;
+  padding:120px 24px 80px;max-width:1200px;margin:0 auto;gap:80px
+}
+.hero-text{flex:1;min-width:0}
+.hero-badge{
+  display:inline-block;padding:5px 14px;border-radius:20px;
+  background:#fff0f2;color:#ff2442;font-size:12px;font-weight:600;
+  letter-spacing:.04em;margin-bottom:28px
+}
+.hero-title{font-size:clamp(44px,5.6vw,72px);font-weight:700;line-height:1.08;letter-spacing:-.022em;margin-bottom:24px}
+.hero-title span{background:linear-gradient(135deg,#ff2442,#ff6b6b);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero-desc{font-size:20px;color:#86868b;line-height:1.55;margin-bottom:36px;max-width:460px}
+.hero-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.btn-primary{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:15px 32px;border-radius:28px;background:#ff2442;color:#fff;
+  font-size:16px;font-weight:600;border:none;cursor:pointer;
+  box-shadow:0 4px 20px rgba(255,36,66,.35);
+  transition:all .2s
+}
+.btn-primary:hover{background:#d91a35;transform:translateY(-1px);box-shadow:0 8px 28px rgba(255,36,66,.45)}
+.btn-secondary{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:15px 28px;border-radius:28px;background:#f5f5f7;color:#1d1d1f;
+  font-size:16px;font-weight:500;border:none;cursor:pointer;
+  transition:all .2s
+}
+.btn-secondary:hover{background:#e8e8ed}
+.hero-version{font-size:13px;color:#86868b;margin-top:16px}
+
+/* Hero Mockup */
+.hero-mockup{flex:1;min-width:380px;display:flex;justify-content:center}
+.mockup-window{
+  width:100%;max-width:420px;border-radius:16px;overflow:hidden;
+  background:#fff;box-shadow:0 20px 60px rgba(0,0,0,.12),0 0 0 1px rgba(0,0,0,.06);
+  transition:transform .4s ease
+}
+.mockup-window:hover{transform:translateY(-4px)}
+.mockup-titlebar{
+  height:40px;background:#f5f5f7;display:flex;align-items:center;gap:8px;
+  padding:0 16px;border-bottom:1px solid rgba(0,0,0,.06)
+}
+.mockup-dot{width:10px;height:10px;border-radius:50%}
+.mockup-dot:nth-child(1){background:#ff5f57}
+.mockup-dot:nth-child(2){background:#febc2e}
+.mockup-dot:nth-child(3){background:#28c840}
+.mockup-title{font-size:11px;color:#999;margin-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mockup-body{padding:16px 20px}
+.mockup-header-inner{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.mockup-logo{width:20px;height:20px;border-radius:5px;background:linear-gradient(135deg,#ff2442,#ff6b6b);flex-shrink:0}
+.mockup-header-title{font-size:13px;font-weight:600;color:#1d1d1f}
+.mockup-header-sub{font-size:11px;color:#999}
+.mockup-btn{
+  width:100%;padding:12px;border-radius:10px;
+  background:linear-gradient(135deg,#ff2442,#ff6b6b);color:#fff;
+  font-size:13px;font-weight:600;text-align:center;margin-bottom:16px
+}
+.mockup-product-item{
+  display:flex;align-items:center;gap:10px;padding:10px 12px;
+  border-radius:8px;background:#fafafa;margin-bottom:8px
+}
+.mockup-product-icon{
+  width:32px;height:32px;border-radius:7px;
+  background:linear-gradient(135deg,#ff6b6b,#ff2442);flex-shrink:0
+}
+.mockup-product-info{flex:1;min-width:0}
+.mockup-product-name{font-size:12px;font-weight:500;color:#1d1d1f}
+.mockup-product-store{font-size:11px;color:#999;margin-top:2px}
+.mockup-taobao-btn{
+  padding:4px 10px;border-radius:10px;border:1px solid #ff6b2b;
+  background:#fff5f0;color:#ff6b2b;font-size:10px;font-weight:500;white-space:nowrap
+}
+
+/* ====== Features ====== */
+.features{
+  padding:120px 24px;max-width:1080px;margin:0 auto;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:32px
+}
+.feature-card{
+  padding:40px 32px;border-radius:20px;background:#fbfbfd;
+  transition:transform .3s,box-shadow .3s;position:relative;overflow:hidden
+}
+.feature-card:hover{transform:translateY(-4px);box-shadow:0 16px 48px rgba(0,0,0,.08)}
+.feature-icon{
+  width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;
+  font-size:24px;margin-bottom:24px
+}
+.feature-icon.extract{background:linear-gradient(135deg,#fff0f2,#ffe0e4);color:#ff2442}
+.feature-icon.search{background:linear-gradient(135deg,#fff5f0,#ffe8d6);color:#ff6b2b}
+.feature-icon.cart{background:linear-gradient(135deg,#f0f4ff,#dbe4ff);color:#4263eb}
+.feature-title{font-size:20px;font-weight:600;margin-bottom:10px;color:#1d1d1f}
+.feature-desc{font-size:15px;color:#86868b;line-height:1.6}
+
+/* ====== Steps ====== */
+.steps{padding:120px 24px;background:#fbfbfd}
+.steps-inner{max-width:1080px;margin:0 auto}
+.steps-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:48px;margin-top:60px}
+.step-item{text-align:center}
+.step-number{
+  width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  margin:0 auto 24px;font-size:24px;font-weight:700;
+  background:#fff;box-shadow:0 4px 16px rgba(0,0,0,.06);color:#ff2442
+}
+.step-title{font-size:19px;font-weight:600;margin-bottom:8px}
+.step-desc{font-size:14px;color:#86868b;line-height:1.55}
+
+/* ====== CTA ====== */
+.cta{padding:140px 24px;text-align:center;max-width:720px;margin:0 auto}
+.cta-title{font-size:48px;font-weight:700;letter-spacing:-.015em;margin-bottom:20px}
+.cta-desc{font-size:19px;color:#86868b;margin-bottom:40px;line-height:1.55}
+.cta .btn-primary{padding:18px 44px;font-size:18px;border-radius:30px}
+.cta-note{font-size:13px;color:#86868b;margin-top:20px;line-height:1.6}
+.cta-note code{background:#f5f5f7;padding:2px 8px;border-radius:4px;font-size:12px}
+
+/* ====== Footer ====== */
+.footer{padding:32px 24px;text-align:center;border-top:1px solid rgba(0,0,0,.06)}
+.footer-text{font-size:12px;color:#86868b}
+.footer-links{display:flex;justify-content:center;gap:24px;margin-top:8px}
+.footer-links a{font-size:12px;color:#86868b;transition:color .2s}
+.footer-links a:hover{color:#1d1d1f}
+
+/* ====== Animations ====== */
+.fade-in{opacity:0;transform:translateY(24px);transition:opacity .7s ease,transform .7s ease}
+.fade-in.visible{opacity:1;transform:translateY(0)}
+
+/* ====== Responsive ====== */
+@media (max-width:900px){
+  .hero{flex-direction:column;gap:48px;padding:100px 20px 60px;text-align:center}
+  .hero-desc{margin:0 auto 36px}
+  .hero-actions{justify-content:center}
+  .hero-mockup{min-width:0}
+  .features{grid-template-columns:1fr;gap:20px}
+  .steps-grid{grid-template-columns:1fr;gap:36px}
+  .section-title,.cta-title{font-size:36px}
+  .section{padding:80px 20px}
+  .features{padding:80px 20px}
+  .steps{padding:80px 20px}
+  .cta{padding:80px 20px}
+}
+@media (max-width:480px){
+  .hero-title{font-size:36px}
+  .hero-mockup .mockup-window{max-width:100%}
+}
+</style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav class="nav">
+  <div class="nav-logo">
+    <div class="nav-logo-icon">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+    </div>
+    小红书商品提取器
+  </div>
+  <a href="#download" class="nav-download">免费下载</a>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-text fade-in">
+    <div class="hero-badge">Chrome 扩展 · 完全免费</div>
+    <h1 class="hero-title">小红书<span>商品</span>提取器</h1>
+    <p class="hero-desc">一键提取笔记中的全部商品与店铺，直达淘宝搜索同款。从此种草不迷路，购物更高效。</p>
+    <div class="hero-actions">
+      <a href="#download" class="btn-primary">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        免费下载
+      </a>
+      <a href="#features" class="btn-secondary">了解更多</a>
+    </div>
+    <p class="hero-version">最新版本 v1.0 · 适用于 Chrome 浏览器</p>
+  </div>
+  <div class="hero-mockup fade-in">
+    <div class="mockup-window">
+      <div class="mockup-titlebar">
+        <span class="mockup-dot"></span><span class="mockup-dot"></span><span class="mockup-dot"></span>
+        <span class="mockup-title">小红书商品提取器</span>
+      </div>
+      <div class="mockup-body">
+        <div class="mockup-header-inner">
+          <div class="mockup-logo"></div>
+          <div>
+            <div class="mockup-header-title">商品提取器</div>
+            <div class="mockup-header-sub">准备就绪，点击下方按钮开始提取</div>
+          </div>
+        </div>
+        <div class="mockup-btn">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="vertical-align:middle;margin-right:6px"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+          开始提取商品
+        </div>
+        <div class="mockup-product-item">
+          <div class="mockup-product-icon"></div>
+          <div class="mockup-product-info">
+            <div class="mockup-product-name">法式复古衬衫</div>
+            <div class="mockup-product-store">&#x1f3ea; frank&amp;eileen</div>
+          </div>
+          <span class="mockup-taobao-btn">搜淘宝</span>
+        </div>
+        <div class="mockup-product-item">
+          <div class="mockup-product-icon"></div>
+          <div class="mockup-product-info">
+            <div class="mockup-product-name">高腰阔腿裤</div>
+            <div class="mockup-product-store">&#x1f3ea; echo plan</div>
+          </div>
+          <span class="mockup-taobao-btn">搜淘宝</span>
+        </div>
+        <div style="text-align:center;font-size:12px;color:#999;margin-top:8px">共找到 2 个商品 · 小红书商品提取器 v1.0</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section id="features" class="features">
+  <div class="feature-card fade-in">
+    <div class="feature-icon extract">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+    </div>
+    <h3 class="feature-title">智能提取</h3>
+    <p class="feature-desc">多策略扫描笔记正文、商品标签、评论区问答，精准识别商品名称与售卖店铺。即使商品隐藏在图片标签中，也能被定位提取。</p>
+  </div>
+  <div class="feature-card fade-in">
+    <div class="feature-icon search">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+    </div>
+    <h3 class="feature-title">淘宝直达</h3>
+    <p class="feature-desc">每个商品旁一键直达淘宝搜索。自动清洗「图X的」前缀、表情标签和无效后缀，确保搜索关键词精准，一步找到同款。</p>
+  </div>
+  <div class="feature-card fade-in">
+    <div class="feature-icon cart">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
+    </div>
+    <h3 class="feature-title">购物车管理</h3>
+    <p class="feature-desc">跨笔记收藏心仪商品到内置购物车，统一管理来自不同帖子的好物。支持一键清空、按笔记回溯来源，比价决策更从容。</p>
+  </div>
+</section>
+
+<!-- Steps -->
+<section class="steps">
+  <div class="steps-inner">
+    <div class="section-label fade-in">三步开始</div>
+    <h2 class="section-title fade-in">简单到难以置信</h2>
+    <div class="steps-grid">
+      <div class="step-item fade-in">
+        <div class="step-number">1</div>
+        <h3 class="step-title">安装插件</h3>
+        <p class="step-desc">下载并解压，在 Chrome 扩展管理页中加载已解压的文件夹，插件图标随即出现在工具栏。</p>
+      </div>
+      <div class="step-item fade-in">
+        <div class="step-number">2</div>
+        <h3 class="step-title">打开笔记</h3>
+        <p class="step-desc">浏览任意小红书带货笔记，点击工具栏中的插件图标，或在页面右下角的浮动按钮。</p>
+      </div>
+      <div class="step-item fade-in">
+        <div class="step-number">3</div>
+        <h3 class="step-title">提取 & 搜索</h3>
+        <p class="step-desc">一键提取笔记中的所有商品及店铺。点击「搜淘宝」按钮，直达淘宝搜索同款商品。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section id="download" class="cta">
+  <div class="fade-in">
+    <h2 class="cta-title">准备好开始了吗？</h2>
+    <p class="cta-desc">免费、无广告、无需注册。让每一篇种草笔记都直达好物。</p>
+    <a href="extension.zip" class="btn-primary" download>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      免费下载插件
+    </a>
+    <div class="cta-note">
+      <p>下载 <code>extension.zip</code> 后解压，打开 Chrome 浏览器进入</p>
+      <p><code>chrome://extensions/</code> → 开启「开发者模式」→ 「加载已解压的扩展程序」→ 选择解压后的文件夹</p>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <p class="footer-text">&copy; 2026 小红书商品提取器 · 让种草更高效</p>
+  <div class="footer-links">
+    <a href="#features">功能</a>
+    <a href="#download">下载</a>
+    <a href="#">隐私政策</a>
+  </div>
+</footer>
+
+<script>
+// Fade-in on scroll
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) entry.target.classList.add('visible');
+  });
+}, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+
+document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+
+// Trigger hero animations immediately
+setTimeout(() => {
+  document.querySelectorAll('.hero .fade-in').forEach(el => el.classList.add('visible'));
+}, 100);
+
+// Smooth nav background
+const nav = document.querySelector('.nav');
+let ticking = false;
+window.addEventListener('scroll', () => {
+  if (!ticking) {
+    requestAnimationFrame(() => {
+      nav.style.boxShadow = window.scrollY > 10
+        ? '0 1px 3px rgba(0,0,0,.08)'
+        : 'none';
+      ticking = false;
+    });
+    ticking = true;
+  }
+}, { passive: true });
+</script>
+</body>
+</html>

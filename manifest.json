@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "小红书商品提取器",
+  "version": "1.0.0",
+  "description": "一键提取小红书帖子中的商品名称及售卖店铺",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": ["*://www.xiaohongshu.com/*"],
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "小红书商品提取器",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://www.xiaohongshu.com/*"],
+      "js": ["utils/extractor.js", "utils/cart.js", "content/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "service_worker": "background/service-worker.js"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["inject/bridge.js", "inject/extract.js"],
+      "matches": ["*://www.xiaohongshu.com/*"]
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
